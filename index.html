@@ -52,6 +52,8 @@ addEventListener('error',e=>{const b=document.createElement('pre');b.style.cssTe
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>
+// Bump this when publishing a new static-site build.
+const APP_VERSION='2026.12.16.1';
 // Stands in for Claude's storage, using your own free Firebase project. Friends do not need to sign in.
 const ready=(async()=>{
  firebase.initializeApp(firebaseConfig);
@@ -73,8 +75,10 @@ if(location.hash==='#admin')ready.then(({auth})=>{if(!auth||auth.currentUser?.em
  const b=document.createElement('button');b.textContent='sign in as owner';b.style.cssText='position:fixed;bottom:1rem;left:1rem;z-index:20';
  b.onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(()=>location.reload()).catch(x=>b.textContent=x.code);
  document.body.append(b)});
-if(location.hash==='#admin')ready.then(async({fs,auth})=>{const t=document.createElement('div');t.style.cssText='position:fixed;bottom:4rem;left:1rem;z-index:20;background:#fff;color:#222;border:2px solid #222;border-radius:.6rem;padding:.4rem .7rem;font:13px system-ui';document.body.append(t);
- try{await fs.doc('quiz/main').get();t.textContent='database connected ✓ '+(auth?.currentUser?.email===OWNER_EMAIL?'(signed in as owner)':'(not signed in as owner)')}catch(x){t.textContent='database problem: '+(x.code||x.message)}}).catch(x=>{document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;bottom:4rem;left:1rem;background:#fff;color:#b00;border:2px solid #b00;padding:.4rem .7rem">firebase didn’t start: '+x.message+' (check config.js)</div>')});
+if(location.hash==='#admin'){
+ const t=document.createElement('div');t.style.cssText='position:fixed;bottom:4rem;left:1rem;z-index:20;background:#fff;color:#222;border:2px solid #222;border-radius:.6rem;padding:.4rem .7rem;font:13px system-ui';t.textContent=`version ${APP_VERSION} · connecting to Firebase…`;document.body.append(t);
+ ready.then(async({fs,auth})=>{try{await fs.doc('quiz/main').get();t.textContent=`version ${APP_VERSION} · database connected ✓ ${auth?.currentUser?.email===OWNER_EMAIL?'(signed in as owner)':'(not signed in as owner)'}`}catch(x){t.textContent=`version ${APP_VERSION} · database problem: ${x.code||x.message}`}}).catch(x=>{t.textContent=`version ${APP_VERSION} · Firebase didn’t start: ${x.message} (check config.js)`});
+}
 </script>
 <script>
 const M=(q,o,a,t='mc')=>({t,q,o:o.split('|'),a:a.split('|')});
