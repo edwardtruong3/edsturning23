@@ -1,8 +1,9 @@
-// 1. Put the Google email you will sign in with between the quotes
+// GitHub Pages serves this file as-is. These values are visible to site visitors.
+// Enforce owner permissions in Firebase Security Rules; this email only controls the UI.
 const OWNER_EMAIL = "edwardtruong3@gmail.com";
 
-// For Firebase JS SDK v7.20.0 and later, use saved API_KEY
-// "__API_KEY__" is swapped for the saved API_KEY environment variable when Netlify builds the site
+// Firebase web API keys are public client identifiers, not secrets.
+// Restrict this key to your Pages domain in Google Cloud Console.
 const firebaseConfig = {
   apiKey: "AIzaSyCTN8igS9WHuXHZz1e7qQh2w3xLl1_lmeM",
   authDomain: "rd-haps.firebaseapp.com",
