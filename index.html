@@ -33,20 +33,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 label{display:block;margin-top:.6rem;font-size:.9rem}summary{cursor:pointer;font-weight:800}a{color:var(--acc)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem;align-items:start}.two .opt{font-size:.95rem}
 .question-hint{margin:.75rem 0;padding:.65rem .8rem;border-left:5px solid var(--pop);border-radius:.5rem;background:color-mix(in srgb,var(--pop) 18%,var(--card))}.question-hint p{margin:.2rem 0 0}
-.podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:.5rem;margin:.75rem 0}
-.podium-place{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:.6rem .35rem;border:2px solid var(--ink);border-radius:1rem;text-align:center;color:#2e1a47;overflow-wrap:anywhere}
-.podium-place.slot-1{grid-column:2;min-height:10rem}
-.podium-place.slot-2{grid-column:1;min-height:8rem}
-.podium-place.slot-3{grid-column:3;min-height:7rem}
-.podium-place.gold{background:#f7d469;border-color:#b58a16}
-.podium-place.silver{background:#d8dfe8;border-color:#8795a7}
-.podium-place.bronze{background:#d99a6b;border-color:#98542d}
-.podium-player{display:grid;width:100%;gap:.1rem;padding:.3rem;border-radius:.5rem;overflow-wrap:anywhere}
-.podium-player.me{outline:2px solid var(--acc);outline-offset:1px}
-.podium-rank{font-size:1.6rem;line-height:1}.podium-score{font-size:.85rem}
 .leaderboard-list{display:grid;gap:.45rem;margin-top:.75rem}
 .leader-row{display:grid;grid-template-columns:2.3rem minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.55rem .7rem;border:2px solid var(--ink);border-radius:.8rem;background:var(--card)}
-.leader-row.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card));box-shadow:inset 4px 0 0 var(--acc)}
+.leader-row.top-gold{background:#f7d469;border-color:#b58a16;color:#2e1a47}
+.leader-row.top-silver{background:#d8dfe8;border-color:#8795a7;color:#2e1a47}
+.leader-row.top-bronze{background:#d99a6b;border-color:#98542d;color:#2e1a47}
+.leader-row.me{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
 .leader-rank{font-weight:700}.leader-name{min-width:0;overflow-wrap:anywhere}.leader-score{font-variant-numeric:tabular-nums;white-space:nowrap}.leader-you{color:var(--acc);font-size:.8rem;font-weight:700}
 .answer-review{padding:.75rem 0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}.answer-review:first-of-type{border-top:0}
 .fall{position:fixed;top:-20px;width:10px;height:16px;animation:f 3s ease-in forwards;pointer-events:none}@keyframes f{to{transform:translateY(105vh) rotate(720deg)}}
@@ -261,12 +253,13 @@ async function board(currentId){const el=$('#board');if(!db||!el)return;try{cons
  const allRows=r.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.score-a.score||a.at-b.at),rankById=new Map();
  allRows.forEach((s,n)=>rankById.set(s.id,n&&s.score===allRows[n-1].score?rankById.get(allRows[n-1].id):n+1));
  const currentRank=rankById.get(currentId)||0;
- const themes=['gold','silver','bronze'],medals=['🥇','🥈','🥉'],slots=['slot-1','slot-2','slot-3'];
- const podium=themes.map((theme,n)=>{const rank=n+1,placed=allRows.filter(s=>rankById.get(s.id)===rank);return placed.length?`<div class="podium-place ${theme} ${slots[n]}" role="listitem" aria-label="rank ${rank}"><span>${medals[n]}</span><span class="podium-rank">${rank}</span>${placed.map(s=>`<div class="podium-player${s.id===currentId?' me':''}"><b>${e(s.name)}${s.id===currentId?' (you)':''}</b><span class="podium-score">${e(s.score)}/${e(s.total)}</span></div>`).join('')}</div>`:''}).join('');
- const next=allRows.filter(s=>rankById.get(s.id)>=4&&rankById.get(s.id)<=10).map(s=>`<div class="leader-row${s.id===currentId?' me':''}" role="listitem"><span class="leader-rank">${rankById.get(s.id)}</span><span class="leader-name">${e(s.name)}${s.id===currentId?' <span class="leader-you">you</span>':''}</span><span class="leader-score">${e(s.score)}/${e(s.total)}</span></div>`).join('');
+ const themes=['gold','silver','bronze'],medals=['🥇','🥈','🥉'];
+ const row=s=>{const rank=rankById.get(s.id),theme=rank<=3?` top-${themes[rank-1]}`:'';return`<div class="leader-row${theme}${s.id===currentId?' me':''}" role="listitem"><span class="leader-rank">${rank}</span><span class="leader-name">${rank<=3?medals[rank-1]+' ':''}${e(s.name)}${s.id===currentId?' <span class="leader-you">you</span>':''}</span><span class="leader-score">${e(s.score)}/${e(s.total)}</span></div>`};
+ const top=allRows.filter(s=>rankById.get(s.id)<=3).map(row).join('');
+ const next=allRows.filter(s=>rankById.get(s.id)>=4&&rankById.get(s.id)<=10).map(row).join('');
  const mine=currentRank>10?allRows[currentRank-1]:null;
  const myRow=mine?`<div class="leaderboard-list"><p class="mut">your rank</p><div class="leader-row me" role="listitem"><span class="leader-rank">${currentRank}</span><span class="leader-name">${e(mine.name)} <span class="leader-you">you</span></span><span class="leader-score">${e(mine.score)}/${e(mine.total)}</span></div></div>`:'';
- el.innerHTML=`<div class="card"><h2>🏆 leaderboard</h2><div class="podium" role="list" aria-label="top three">${podium}</div>${next?`<div class="leaderboard-list" role="list" aria-label="places 4 to 10">${next}</div>`:''}${myRow}</div>`;
+ el.innerHTML=`<div class="card"><h2>🏆 leaderboard</h2>${top?`<div class="leaderboard-list" role="list" aria-label="top three ranks">${top}</div>`:''}${next?`<div class="leaderboard-list" role="list" aria-label="places 4 to 10">${next}</div>`:''}${myRow}</div>`;
  }catch(x){console.error('Leaderboard load failed:',x);el.innerHTML='<div class="card" role="status">couldn’t load the leaderboard right now.</div>'}}
 
 async function results(){playing=true;app.innerHTML='<p>loading answers…</p>';let rows,dl,wishes=[],entries=[];
