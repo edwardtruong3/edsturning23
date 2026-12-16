@@ -4,6 +4,7 @@ const OWNER_EMAIL = "edwardtruong3@gmail.com";
 
 // Firebase web API keys are public client identifiers, not secrets.
 // Restrict this key to your Pages domain in Google Cloud Console.
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyCTN8igS9WHuXHZz1e7qQh2w3xLl1_lmeM",
   authDomain: "rd-haps.firebaseapp.com",

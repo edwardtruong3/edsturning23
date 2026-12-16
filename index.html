@@ -32,6 +32,18 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .mut{color:var(--mut);font-size:.9rem}video,img{max-width:100%;border-radius:.8rem;margin:.5rem 0}
 label{display:block;margin-top:.6rem;font-size:.9rem}summary{cursor:pointer;font-weight:800}a{color:var(--acc)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem;align-items:start}.two .opt{font-size:.95rem}
+.question-hint{margin:.75rem 0;padding:.65rem .8rem;border-left:5px solid var(--pop);border-radius:.5rem;background:color-mix(in srgb,var(--pop) 18%,var(--card))}.question-hint p{margin:.2rem 0 0}
+.podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:.5rem;margin:.75rem 0}
+.podium-place{display:flex;min-width:0;min-height:7rem;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:.6rem .35rem;border:2px solid var(--ink);border-radius:1rem;text-align:center;color:#2e1a47;overflow-wrap:anywhere}
+.podium-place.gold{grid-column:2;grid-row:1;min-height:8.5rem;background:#f7d469;border-color:#b58a16}
+.podium-place.silver{grid-column:1;grid-row:2;background:#d8dfe8;border-color:#8795a7}
+.podium-place.bronze{grid-column:3;grid-row:2;background:#d99a6b;border-color:#98542d}
+.podium-place.me{outline:3px solid var(--acc);outline-offset:2px}
+.podium-rank{font-size:1.6rem;line-height:1}.podium-score{font-size:.85rem}
+.leaderboard-list{display:grid;gap:.45rem;margin-top:.75rem}
+.leader-row{display:grid;grid-template-columns:2.3rem minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.55rem .7rem;border:2px solid var(--ink);border-radius:.8rem;background:var(--card)}
+.leader-row.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card));box-shadow:inset 4px 0 0 var(--acc)}
+.leader-rank{font-weight:700}.leader-name{min-width:0;overflow-wrap:anywhere}.leader-score{font-variant-numeric:tabular-nums;white-space:nowrap}.leader-you{color:var(--acc);font-size:.8rem;font-weight:700}
 .fall{position:fixed;top:-20px;width:10px;height:16px;animation:f 3s ease-in forwards;pointer-events:none}@keyframes f{to{transform:translateY(105vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.fall{display:none}}
 </style></head><body><main id="app"></main>
@@ -167,7 +179,7 @@ function home(){playing=false;
  app.innerHTML=`<h1>ed is turning 23?!??!</h1>${/FBAN|FBAV|Instagram|Snapchat|TikTok|Line\/|MicroMessenger/i.test(navigator.userAgent)?'<p class="card">tip: if your score doesn’t save, open this link in Safari or Chrome instead.</p>':''}${cup('taro milk tea','less ice',['pearls'])}<div class="card"><p class="pre">${e(quiz.intro)}</p><p class="pre"><b>${e(quiz.note)}</b></p><label for="n">your name (optional)</label><input id="n" maxlength="30" value="${e(name)}"><p>${saved()?.rev||saved()?.i>0?'':'<button class="main" id="go">start the quiz</button>'} ${saved()?'<button id="res">continue where you left off</button>':''}</p></div><div id="board"></div>${owner?'<button id="ed">✏️ edit quiz</button> <button id="rs">📊 see answers and mark</button>':''}`;
  if($('#go'))$('#go').onclick=()=>{name=$('#n').value.trim()||'anonymous';i=score=0;ans=[];log=[];playing=true;list=build();save();ask()};
  if($('#res'))$('#res').onclick=()=>{const x=saved();({name,ans,log,score,i}=x);playing=true;list=build();x.rev?reveal(i,list.filter(q=>q.round===list[i].round)):ask()};
- if(owner){$('#ed').onclick=editor;$('#rs').onclick=results;board()}else if(db&&user)user.id().then(id=>db.doc('scores/'+id).get()).then(d=>d.exists&&board()).catch(()=>{})}
+ if(owner){$('#ed').onclick=editor;$('#rs').onclick=results;board()}else if(db&&user)user.id().then(id=>db.doc('scores/'+id).get().then(d=>d.exists&&board(id))).catch(()=>{})}
 
 const ROUNDS=[['multiple choice',['mc','multi','multipen','multieach','bbt']],['short answer',['text','each','self','host','num','mbti']],['rapid fire',['rapid']]];
 const same=(x,y)=>x.length===y.length&&x.every(v=>y.includes(v));
@@ -195,7 +207,7 @@ function ask(){const r=list.filter(x=>x.round===list[i].round);let armed=false;
   else if(q.t==='mbti')body=MBTI.map((p,k)=>`<div class="two">${p.map(([l,d])=>`<label class="opt"><input type="radio" name="m${n}_${k}" value="${l}"><span><b>${l}</b><br><small>${d}</small></span></label>`).join('')}</div>`).join('');
   else if(q.t==='bbt')body=`<div data-pv></div><h3>base drink</h3>${q.o.map(o=>pick(o,'radio','b'+n)).join('')}<label>ice: <b data-il></b><input type="range" data-ice max="4" value="2"></label><label>sugar: <b data-sl></b><input type="range" data-sug max="4" value="2"></label><h3>toppings</h3>${(q.x||[]).map(o=>pick(o,'checkbox','t'+n)).join('')}`;
   else body=`<p class="mut">${q.t==='multieach'?'pick up to '+q.a.length+', half a point each':q.t==='multipen'?'pick all that apply. minus 0.2 for each wrong or missed one':multi?'pick all that apply':'pick one'}</p>`+(multi&&q.o.some(o=>o.startsWith('maths'))?`<div class="two">${GROUPS.map(([g,re],k)=>`<div><h3>${g}</h3>${q.o.filter(o=>GROUPS.findIndex(x=>x[1].test(o))===k).map(c).join('')}</div>`).join('')}</div>`:`<div class="${q.t==='rapid'?'two':''}">${q.o.map(c).join('')}</div>`)+(q.w?.length?'<input data-other placeholder="tell me what you think it is" aria-label="your other answer" hidden>':'');
-  return`<div class="card" data-q="${n}"><h3>${n+1}. ${e(q.q)}</h3>${q.c?`<p>${e(q.c)}</p>`:''}${media(q.v1)}${body}${q.h?`<details><summary>💡 hint</summary><p>${e(q.h)}</p></details>`:''}</div>`};
+  return`<div class="card" data-q="${n}"><h3>${n+1}. ${e(q.q)}</h3>${q.c?`<p>${e(q.c)}</p>`:''}${media(q.v1)}${q.h?`<div class="question-hint"><b>💡 hint</b><p>${e(q.h)}</p></div>`:''}${body}</div>`};
  app.innerHTML=`<h1>${r[0].round}</h1><p class="mut">${r.length} questions. change anything before you reveal.</p><div id="top"><button data-home>⌂ home</button><p id="pg"></p></div>${r.map(card).join('')}<p><button class="main" id="sub">reveal answers</button></p><p id="er" role="status"></p>`;
  const cards=[...app.querySelectorAll('[data-q]')];
  r.forEach((q,n)=>{if(q.t!=='multieach')return;cards[n].querySelectorAll('[type=checkbox]').forEach(x=>x.onclick=()=>{if(cards[n].querySelectorAll(':checked').length>q.a.length)x.checked=false})});
@@ -227,22 +239,27 @@ function reveal(start,r){app.oninput=null;i=start;save(true);const pts=r.map((q,
 
 async function end(){playing=false;try{localStorage.removeItem(KEY)}catch{}
  const pct=score/(max()-quiz.questions.filter(q=>q.t==='host').length)*100,tier=[...quiz.tiers].sort((a,b)=>b.min-a.min).find(t=>pct>=t.min);
- const tt={};log.forEach(x=>{if(x.t==='rapid')tt[x.q]=x.a});
  for(let n=0;n<60;n++){const c=document.createElement('i');c.className='fall';c.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()}s;background:${['#c92763','#ffc24b','#8bbf5a','#8d6bd1'][n%4]}`;document.body.append(c);setTimeout(()=>c.remove(),4500)}
- app.innerHTML=`<h1>${e(name)}, you scored ${score}/${max()}</h1>${tier?`<div class="card"><h2>${e(tier.m)}</h2>${media(tier.v)}</div>`:''}<div class="card"><p>${e(quiz.outro)}</p><p>some answers are marked by me later, so your score may go up.</p><p class="mut" id="st"></p></div><div class="card" id="wc"><h3>${e(quiz.wt)}</h3><textarea id="w" rows="3" maxlength="1000" aria-label="your birthday wish"></textarea><p class="mut">${e(quiz.wn)}</p><button class="main" id="wb">send wish</button><p id="ws" role="status"></p></div><p id="wd" hidden>wish sent 💌 <button id="we">edit my wish</button></p><div id="tt"></div><div id="board"></div><button id="h">back to start</button>`;
+ app.innerHTML=`<h1>${e(name)}, you scored ${score}/${max()}</h1>${tier?`<div class="card"><h2>${e(tier.m)}</h2>${media(tier.v)}</div>`:''}<div class="card"><p>${e(quiz.outro)}</p><p>some answers are marked by me later, so your score may go up.</p><p class="mut" id="st"></p></div><div class="card" id="wc"><h3>${e(quiz.wt)}</h3><textarea id="w" rows="3" maxlength="1000" aria-label="your birthday wish"></textarea><p class="mut">${e(quiz.wn)}</p><button class="main" id="wb">send wish</button><p id="ws" role="status"></p></div><p id="wd" hidden>wish sent 💌 <button id="we">edit my wish</button></p><div id="board"></div><button id="h">back to start</button>`;
  $('#h').onclick=home;const st=$('#st');
  $('#we').onclick=()=>{$('#wc').hidden=false;$('#wd').hidden=true};
  $('#wb').onclick=async()=>{const w=$('#w').value.trim(),o=$('#ws');if(!w)return;try{await db.doc('wishes/'+await user.id()).set({name,wish:w,at:Date.now()});o.textContent='';$('#wc').hidden=true;$('#wd').hidden=false}catch{o.textContent='couldn’t send it here, so text it to me instead!'}};
- if(!owner){try{const id=(await user?.id())||'anon'+Math.random().toString(36).slice(2);const d=db.doc('scores/'+id),old=await d.get();
-   if(old.exists)st.textContent='only your first go counts on the leaderboard.';else{const row={name,score,total:max(),at:Date.now(),tt};await db.doc('answers/'+id).set({...row,ans:log});await d.set(row)}}
+ let currentId='';
+ if(!owner){try{const id=(await user?.id())||'anon'+Math.random().toString(36).slice(2);currentId=id;const d=db.doc('scores/'+id),old=await d.get();
+   if(old.exists)st.textContent='only your first go counts on the leaderboard.';else{const row={name,score,total:max(),at:Date.now()};await db.doc('answers/'+id).set({...row,ans:log});await d.set(row)}}
   catch(x){st.innerHTML=`couldn’t save your score (${e(x?.code||x?.message||'unknown')}). please copy this and send it to me:<textarea readonly rows="5" onclick="this.select()">${e(name+': '+score+'/'+max()+'\n'+log.map(y=>y.q+': '+y.a).join('\n'))}</textarea>`}}
  else st.textContent='your own scores aren’t added to the leaderboard.';
- board(tt)}
+ board(currentId)}
 
-async function board(mine){if(!db)return;try{const r=await db.collection('scores').get();const el=$('#board');if(!el||!r.docs.length)return;
- if(mine&&$('#tt'))$('#tt').innerHTML=`<div class="card"><h3>what everyone picked</h3>${quiz.questions.filter(q=>q.t==='rapid').map(q=>`<p><b>${e(q.q)}</b></p><div class="two">${q.o.map(o=>`<div class="opt">${e(o)}: ${r.docs.filter(d=>d.data().tt?.[q.q]===o).length}${mine[q.q]===o?' (you)':''}</div>`).join('')}</div>`).join('')}</div>`;
- const rows=r.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||a.at-b.at);
- el.innerHTML=`<div class="card"><h2>🏆 leaderboard</h2>${rows.map((s,n)=>`<div>${n+1}. ${e(s.name)}: ${e(s.score)}/${e(s.total)}</div>`).join('')}</div>`}catch{}}
+async function board(currentId){const el=$('#board');if(!db||!el)return;try{const r=await db.collection('scores').get();if(!r.docs.length)return;
+ const allRows=r.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.score-a.score||a.at-b.at),currentRank=allRows.findIndex(s=>s.id===currentId)+1,rows=allRows.slice(0,10);
+ const places=['gold','silver','bronze'],medals=['🥇','🥈','🥉'];
+ const podium=rows.slice(0,3).map((s,n)=>`<div class="podium-place ${places[n]}${s.id===currentId?' me':''}" role="listitem" aria-label="${n+1}${n===0?'st':n===1?'nd':'rd'} place"><span>${medals[n]}</span><b>${e(s.name)}${s.id===currentId?' (you)':''}</b><span class="podium-rank">${n+1}</span><span class="podium-score">${e(s.score)}/${e(s.total)}</span></div>`).join('');
+ const next=rows.slice(3).map((s,n)=>`<div class="leader-row${s.id===currentId?' me':''}" role="listitem"><span class="leader-rank">${n+4}</span><span class="leader-name">${e(s.name)}${s.id===currentId?' <span class="leader-you">you</span>':''}</span><span class="leader-score">${e(s.score)}/${e(s.total)}</span></div>`).join('');
+ const mine=currentRank>10?allRows[currentRank-1]:null;
+ const myRow=mine?`<div class="leaderboard-list"><p class="mut">your rank</p><div class="leader-row me" role="listitem"><span class="leader-rank">${currentRank}</span><span class="leader-name">${e(mine.name)} <span class="leader-you">you</span></span><span class="leader-score">${e(mine.score)}/${e(mine.total)}</span></div></div>`:'';
+ el.innerHTML=`<div class="card"><h2>🏆 leaderboard</h2><div class="podium" role="list" aria-label="top three">${podium}</div>${next?`<div class="leaderboard-list" role="list" aria-label="places 4 to 10">${next}</div>`:''}${myRow}</div>`;
+ }catch(x){console.error('Leaderboard load failed:',x);el.innerHTML='<div class="card" role="status">couldn’t load the leaderboard right now.</div>'}}
 
 async function results(){playing=true;app.innerHTML='<p>loading answers…</p>';let rows,dl,wishes=[],entries=[];
  try{rows=(await db.collection('answers').get()).docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>a.at-b.at);wishes=(await db.collection('wishes').get()).docs.map(d=>d.data());entries=(await db.collection('scores').get()).docs.map(d=>({id:d.id,...d.data()}));dl=await claude.use('downloads')}catch{app.innerHTML='<p>couldn’t load the answers. reload and try again.</p>';return}
